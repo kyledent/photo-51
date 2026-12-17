@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo 51, recreated</title>
+<meta name="claude:search" content="A virtual recreation of Photo 51, the 1952 X-ray diffraction photograph of B-form DNA by Rosalind Franklin and Raymond Gosling. A DNA fibre is mounted in a 3D model of J. D. Bernal's X-ray camera. Expose and develop a plate, measure the cross pattern, fit a helix to it, remove a strand or lean the fibre. Also called a DNA fibre diffraction simulator.">
+<meta name="description" content="Put a DNA fibre in Bernal's X-ray camera, expose a plate for 62 hours and work out the helix from the cross.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600&family=Cabin+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>dl.read{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:540px){dl.read{grid-template-columns:repeat(2,minmax(0,1fr))}}.hint{font-size:14px;color:var(--muted)}</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Photo 51, recreated</h1>
+  <p>In May 1952 Raymond Gosling, working with Rosalind Franklin at King's College London, photographed a wet DNA fibre with X-rays for 62 hours. Here the same kind of fibre stands in J. D. Bernal's 1928 camera, and the picture is calculated from the positions of DNA's atoms.</p>
+</header>
+
+<div class="top">
+  <div class="stage">
+    <canvas id="view" role="img" aria-label="3D model of Bernal's camera holding a DNA fibre. Drag to turn it."></canvas>
+    <div class="views">
+      <button type="button" data-view="whole">Whole camera</button>
+      <button type="button" data-view="back">Other side</button>
+      <button type="button" data-view="crystal">Fibre</button>
+      <button type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
+      <button type="button" data-zoom="1.25" aria-label="Zoom out">−</button>
+    </div>
+    <div class="drive">
+      <label for="hours"><span>Exposure <output id="hoursOut"></output></span>
+        <input type="range" id="hours" min="2" max="150" step="1"></label>
+      <button type="button" class="main" id="run">Expose a fresh plate</button>
+    </div>
+  </div>
+
+  <div class="film">
+    <div class="head"><h2 id="filmTitle">Photograph</h2>
+      <div class="row"><button type="button" class="main" id="dev" hidden>Develop the plate</button>
+      <button type="button" id="fitBtn" aria-pressed="false">Show the helix marks</button></div></div>
+    <div class="sheet flat" id="sheet">
+      <canvas id="film" role="img" aria-label="Simulated X-ray photograph of DNA: a cross of dark bands with heavy arcs at top and bottom"></canvas>
+      <canvas id="overlay"></canvas>
+    </div>
+    <p id="status" role="status"></p>
+    <dl class="read">
+      <div><dt>From centre</dt><dd id="rU">–</dd></div>
+      <div><dt>Angle 2θ</dt><dd id="rTt">–</dd></div>
+      <div><dt>Spacing d</dt><dd id="rD">–</dd></div>
+      <div><dt>Spacing along fibre</dt><dd id="rZ">–</dd></div>
+    </dl>
+    <p id="layer"></p>
+  </div>
+</div>
+
+<div class="tray">
+  <fieldset><legend>Molecule</legend>
+    <label for="model">What scatters<select id="model"><option value="full">DNA, both strands</option><option value="single">One strand only</option><option value="backbone">Both strands, bases removed</option></select></label>
+    <p class="hint">One strand and base-free DNA are thought experiments, with every remaining atom left in place.</p>
+  </fieldset>
+  <fieldset><legend>Fibre</legend>
+    <label for="tilt"><span>Lean towards the tube <output id="tiltOut"></output></span><input type="range" id="tilt" min="-15" max="15" step="0.5"></label>
+    <label for="lean"><span>Disorder of the molecules <output id="leanOut"></output></span><input type="range" id="lean" min="2" max="20" step="1"></label>
+    <p class="hint">A poorly drawn fibre has molecules leaning in many directions, which smears spots into arcs.</p>
+  </fieldset>
+  <fieldset><legend>Camera</legend>
+    <label for="dist"><span>Fibre to plate <output id="distOut"></output></span><input type="range" id="dist" min="40" max="100" step="1"></label>
+    <p class="hint">Copper Kα radiation, 1.542 Å. A closer plate darkens faster but crowds the pattern.</p>
+  </fieldset>
+  <fieldset><legend>Fit a helix</legend>
+    <label for="pitch"><span>Length of one turn <output id="pitchOut"></output></span><input type="range" id="pitch" min="20" max="50" step="0.2"></label>
+    <label for="radius"><span>Radius <output id="radiusOut"></output></span><input type="range" id="radius" min="4" max="16" step="0.2"></label>
+    <div class="row"><button type="button" id="checkFit">Check my helix</button></div>
+    <p id="verdict" role="status"></p>
+  </fieldset>
+</div>
+
+<div class="notes">
+  <section><h2>Five experiments</h2>
+    <div class="exp"><h3>Take the photograph</h3>
+      <p>Expose a plate for 62 hours, then develop it. The cross at the centre is the mark of a helix.</p>
+      <button type="button" data-exp="take">Start a 62-hour exposure</button></div>
+    <div class="exp"><h3>Measure the step between bases</h3>
+      <p>Point at the heavy arc at the top or bottom. Its spacing along the fibre is close to 3.4 Å, the distance from one base pair to the next.</p>
+      <button type="button" data-exp="measure">Set up a clean photograph</button></div>
+    <div class="exp"><h3>Solve the helix</h3>
+      <p>Change the length of one turn until the blue rows lie on the dark bands. Then change the radius until the red rings sit on the arms of the cross. Those two numbers describe the helix.</p>
+      <button type="button" data-exp="fit">Start with a wrong helix</button></div>
+    <div class="exp"><h3>Find the missing fourth row</h3>
+      <p>In DNA the fourth row out from the centre is almost blank, because waves from the two strands cancel there. Take one strand away and the fourth row returns, though the rows near the centre change too.</p>
+      <button type="button" data-exp="strand">Remove one strand</button></div>
+    <div class="exp"><h3>Lean the fibre</h3>
+      <p>Tip the fibre 13° towards the tube. The base pairs now meet the beam at the right angle to reflect it, so one 3.4 Å arc blazes and the opposite one fades.</p>
+      <button type="button" data-exp="tilt">Lean it by 13°</button></div>
+  </section>
+  <section><h2>What is real and what is assumed</h2>
+    <ul>
+      <li><strong>Different camera:</strong> Photo 51 was not taken with Bernal's instrument. Franklin and Gosling used a small camera at King's, and I could not confirm its dimensions. The 90 mm distance here is chosen so the whole pattern fits Bernal's 10 cm plate.</li>
+      <li><strong>The molecule:</strong> atom positions come from Arnott's later fibre model of B-DNA: 10 base pairs per turn, 3.38 Å apart. The photograph is therefore calculated from the answer. It shows that this structure makes that pattern, and cannot discover the structure afresh.</li>
+      <li><strong>Calculated:</strong> where the pattern falls and how strong each part is, using the helix theory of Cochran, Crick and Vand, real atomic scattering, and the water displaced around each atom. Bases are averaged over a random sequence.</li>
+      <li><strong>Assumed:</strong> 5° of disorder, the atoms' thermal motion, the haze near the centre, the faint water ring, and how dark 62 hours makes the plate.</li>
+      <li><strong>Left out:</strong> scattering between neighbouring molecules, which adds sharper spots level with the beam, and the dry A form of DNA.</li>
+      <li><strong>Liberties:</strong> the fibre is drawn 1 mm thick, when the real ones were thinner. Rays are visible, and 62 hours take seven seconds.</li>
+    </ul>
+    <p>Sources: <a href="https://www.kcl.ac.uk/the-story-behind-photograph-51">King's College London on the photograph</a>; <a href="https://doi.org/10.1107/S0365110X53001939">Franklin and Gosling, 1953</a>; <a href="https://doi.org/10.1016/0006-291X(72)90243-4">Arnott and Hukins, 1972</a>, with coordinates as distributed in AmberTools. The instrument comes from <a href="https://kyledent.github.io/bernal-xray-camera/">Bernal's X-ray camera</a>.</p>
+  </section>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="physics.js"></script>
+<script src="dna.js"></script>
+<script src="instrument.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
