@@ -5,7 +5,37 @@
   // Cromer-Mann coefficients for phosphorus, absent from the crystal list
   P.FF.P = [[6.4345, 4.1791, 1.7800, 1.4908], [1.9067, 27.1570, .5260, 68.1645], 1.1149];
 
-  // Arnott's fibre model of B-DNA: [atom, radius, angle in degrees, height]. Table as shipped with AmberTools (fd_data/abdna.dat).
+  /* Arnott's fibre model of B-DNA: [atom, radius, angle in degrees, height].
+     BACKBONE and BASES are the "abdna" table from fd_helix.c in AmberClassic, with its numbers unchanged:
+     https://github.com/Amber-MD/AmberClassic/blob/main/src/nabc/fd_helix.c
+     They are covered by this notice, not by the Apache licence on the rest of the code.
+
+     Copyright (c) 2018  David A. Case
+
+     Redistribution and use in source and binary forms, with or without
+     modification, are permitted provided that the following conditions are
+     met:
+
+     - Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+
+     - Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer listed
+       in this license in the documentation and/or other materials
+       provided with the distribution.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+     "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+     LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+     A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+     OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+     LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+     DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+     THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  */
   const BACKBONE = [['P',8.973,94.20,2.141],['O1P',10.292,90.28,2.000],['O2P',8.919,102.25,1.359],["O3'",8.696,60.18,.307],["O5'",7.838,86.88,1.788],["C1'",5.811,66.60,.452],["C2'",7.016,72.17,-.247],["C3'",8.159,68.80,.665],["C4'",7.519,69.00,2.053],["C5'",7.647,79.12,2.756],["O1'",6.151,66.25,1.823]];
   const BASES = {
     A: [['N6',1.910,154.18,.051],['C6',1.430,109.71,.105],['C5',2.730,94.61,.217],['N7',3.971,105.33,.296],['C8',4.836,92.72,.385],['N9',4.601,76.19,.370],['C4',3.288,70.63,.262],['N3',3.155,46.59,.209],['C2',2.077,29.84,.105],['N1',.773,41.89,.051]],

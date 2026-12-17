@@ -42,7 +42,7 @@ Run the checks by opening `/tests/`, or with `node tests/check.js`.
 
 ## Credits
 
-- Atom positions: the fibre model of B-DNA by S. Arnott and colleagues ([Arnott and Hukins, 1972](https://doi.org/10.1016/0006-291X(72)90243-4)), using the numerical table distributed with [AmberTools](https://ambermd.org) as `fd_data/abdna.dat`.
+- Atom positions: Arnott's fibre model of B-DNA, from the `abdna` table in [`fd_helix.c`](https://github.com/Amber-MD/AmberClassic/blob/main/src/nabc/fd_helix.c), copyright 2018 David A. Case. That file doesn't say which paper each table came from. The likely origin is S. Arnott, P. J. Campbell Smith and R. Chandrasekaran in the *Handbook of Biochemistry and Molecular Biology*, 3rd edition, Nucleic Acids volume II (CRC Press, 1976), pp. 411–422.
 - History: [King's College London](https://www.kcl.ac.uk/the-story-behind-photograph-51), and [Franklin and Gosling, 1953](https://doi.org/10.1107/S0365110X53001939).
 - Drawn with [three.js](https://threejs.org).
 
@@ -52,4 +52,4 @@ Built with [Claude Code](https://claude.com/claude-code).
 
 ## Licence
 
-Copyright 2026 Kyle Dent. Licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 Kyle Dent. Licensed under the [Apache License 2.0](LICENSE). The B-DNA coordinates in `dna.js` are the exception: see [third-party notices](THIRD_PARTY_NOTICES.md).
