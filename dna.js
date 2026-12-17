@@ -137,9 +137,14 @@
   function fromFilm(lambda, d, u, v) {
     const h = Math.hypot(d, u, v), x = d / h, s = Math.sqrt(2 - 2 * x) / lambda; return { s, Z: v / h / lambda, twoTheta: Math.acos(x) / D };
   }
+  /* Cameras: plate distance d, half-width of the area drawn, beam-stop or punched-hole radius, and radius of the opening (mm).
+     Micro-camera: 15 mm is published (Sponsel and Sutton, 2026). The opening and hole are scaled from Franklin's print of Photo 51,
+     where rows 1, 2, 3 and 10 of the pattern all give a distance 1.66 times the radius of the exposed circle. */
+  const CAMERAS = { philips: { d: 15, half: 10, hole: .46, open: 9 }, bernal: { d: 90, half: 50, hole: 2.3, open: 0 } };
+  const openingEdge = a => CAMERAS.philips.open * (1 + .0015 * Math.sin(5 * a) + .0015 * Math.sin(17 * a + 1));   // hand-cut, so not quite round
   const PEAK = [0, 1.8412, 3.0542, 4.2012, 5.3176, 6.4156];          // where J1 to J5 first peak
   const helixMark = (l, pitch, radius) => [PEAK[l] / (2 * Math.PI * radius), l / pitch];
 
-  const api = { BACKBONE, BASES, RISE, TWIST, PITCH, RP, SMAX, DS, NS, bessel, i0e, atoms, layers, smear, sample, dose, toFilm, fromFilm, helixMark };
+  const api = { BACKBONE, BASES, RISE, TWIST, PITCH, RP, SMAX, DS, NS, bessel, i0e, atoms, layers, smear, sample, dose, toFilm, fromFilm, helixMark, CAMERAS, openingEdge };
   if (typeof module !== 'undefined') module.exports = api; else root.DNA = api;
 })(this);

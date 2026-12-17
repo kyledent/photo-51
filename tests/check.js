@@ -33,4 +33,11 @@ ok('scaled I0',near(N.i0e(1),.4657596,1e-6)&&near(N.i0e(10),.1278333,1e-6));
  const q=N.fromFilm(L,90,...N.toFilm(L,90,.05,2/33.8));ok('film round trip',near(q.Z,2/33.8,1e-9)&&near(q.s,Math.hypot(.05,2/33.8),1e-9));
  const r3=Math.tan(2*Math.asin(L/2/3.38))*90,up=N.dose(T,L,90,13.2,0,r3),flat=N.dose(T,L,90,0,0,r3),dn=N.dose(T,L,90,13.2,0,-r3);ok('leaning the fibre 13 degrees lights one 3.4 angstrom arc and dims the other',up>3*flat&&dn<flat*.1,(up/flat).toFixed(1)+', '+(dn/flat).toExponential(1));
 }
+{ // The micro-camera against Franklin's own print of Photo 51 (pixels measured on Fig. 1 of Sponsel and Sutton, 2026)
+ const L=1.5418,c=N.CAMERAS.philips,EDGE=585.6,rows=[[1,.038,44.7],[2,.058,89],[3,.080,136],[10,.0715,501]],per=rows.map(([l,R,px])=>px/N.toFilm(L,1,R,l/33.8)[1]),mean=per.reduce((a,b)=>a+b)/4;
+ ok('four rows of the real print agree on one distance',per.every(p=>near(p/mean,1,.015)),per.map(p=>(p/EDGE).toFixed(3)).join(' ')+' opening radii');
+ ok('18 mm opening matches the print at 15 mm',near(c.d/c.open,mean/EDGE,.02),(c.d/c.open).toFixed(3)+' vs '+(mean/EDGE).toFixed(3));
+ const a=N.toFilm(L,c.d,.0715,1/3.38)[1];ok('both 3.4 angstrom arcs fall inside the opening',a>7&&a<c.open-1,a.toFixed(2)+' mm');
+ ok('first row clears the punched hole',Math.hypot(...N.toFilm(L,c.d,.038,1/33.8))>c.hole*1.5);
+}
 LOG(bad?bad+' FAILED':'all passed');

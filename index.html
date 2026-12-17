@@ -3,27 +3,29 @@
 <head>
 <meta charset="utf-8">
 <title>Photo 51, recreated</title>
-<meta name="claude:search" content="A virtual recreation of Photo 51, the 1952 X-ray diffraction photograph of B-form DNA by Rosalind Franklin and Raymond Gosling. A DNA fibre is mounted in a 3D model of J. D. Bernal's X-ray camera. Expose and develop a plate, measure the cross pattern, fit a helix to it, remove a strand or lean the fibre. Also called a DNA fibre diffraction simulator.">
-<meta name="description" content="Put a DNA fibre in Bernal's X-ray camera, expose a plate for 62 hours and work out the helix from the cross.">
+<meta name="claude:search" content="A virtual recreation of Photo 51, the 1952 X-ray diffraction photograph of B-form DNA by Rosalind Franklin and Raymond Gosling. A DNA fibre is mounted in 3D models of the Philips micro-camera used for the original and of J. D. Bernal's larger 1928 camera. Expose and develop a plate, measure the cross pattern, fit a helix to it, remove a strand or lean the fibre. Also called a DNA fibre diffraction simulator.">
+<meta name="description" content="Put a DNA fibre in the kind of camera that took Photo 51, expose a film for 62 hours and work out the helix from the cross.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600&family=Cabin+Condensed:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<style>dl.read{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:540px){dl.read{grid-template-columns:repeat(2,minmax(0,1fr))}}.hint{font-size:14px;color:var(--muted)}</style>
+<style>dl.read{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:540px){dl.read{grid-template-columns:repeat(2,minmax(0,1fr))}}#viewMicro{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}.hint{font-size:14px;color:var(--muted)}</style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1>Photo 51, recreated</h1>
-  <p>In May 1952 Raymond Gosling, working with Rosalind Franklin at King's College London, photographed a wet DNA fibre with X-rays for 62 hours. Here the same kind of fibre stands in J. D. Bernal's 1928 camera, and the picture is calculated from the positions of DNA's atoms.</p>
+  <p>In May 1952 Raymond Gosling, working with Rosalind Franklin at King's College London, photographed a damp DNA fibre with X-rays for 62 hours. Here a fibre stands in a model of the same Philips micro-camera, and the picture is calculated from the positions of DNA's atoms.</p>
 </header>
 
 <div class="top">
   <div class="stage">
-    <canvas id="view" role="img" aria-label="3D model of Bernal's camera holding a DNA fibre. Drag to turn it."></canvas>
+    <canvas id="viewMicro" role="img" aria-label="3D model of the Philips micro-camera, cut open to show the fibre and film. Drag to turn it."></canvas>
+    <canvas id="view" hidden role="img" aria-label="3D model of Bernal's camera holding a DNA fibre. Drag to turn it."></canvas>
     <div class="views">
       <button type="button" data-view="whole">Whole camera</button>
       <button type="button" data-view="back">Other side</button>
       <button type="button" data-view="crystal">Fibre</button>
+      <button type="button" id="bodyBtn">Close the body</button>
       <button type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
       <button type="button" data-zoom="1.25" aria-label="Zoom out">−</button>
     </div>
@@ -64,8 +66,9 @@
     <p class="hint">A poorly drawn fibre has molecules leaning in many directions, which smears spots into arcs.</p>
   </fieldset>
   <fieldset><legend>Camera</legend>
-    <label for="dist"><span>Fibre to plate <output id="distOut"></output></span><input type="range" id="dist" min="40" max="100" step="1"></label>
-    <p class="hint">Copper Kα radiation, 1.542 Å. A closer plate darkens faster but crowds the pattern.</p>
+    <label for="cam">Camera<select id="cam"><option value="philips">Philips micro-camera, as used for Photo 51</option><option value="bernal">Bernal's camera, 1928</option></select></label>
+    <label for="dist" id="distRow"><span>Fibre to plate <output id="distOut"></output></span><input type="range" id="dist" min="40" max="100" step="1"></label>
+    <p class="hint" id="camHint"></p>
   </fieldset>
   <fieldset><legend>Fit a helix</legend>
     <label for="pitch"><span>Length of one turn <output id="pitchOut"></output></span><input type="range" id="pitch" min="20" max="50" step="0.2"></label>
@@ -78,7 +81,7 @@
 <div class="notes">
   <section><h2>Five experiments</h2>
     <div class="exp"><h3>Take the photograph</h3>
-      <p>Expose a plate for 62 hours, then develop it. The cross at the centre is the mark of a helix.</p>
+      <p>Expose a film for 62 hours in the micro-camera, then develop it. The cross at the centre is the mark of a helix.</p>
       <button type="button" data-exp="take">Start a 62-hour exposure</button></div>
     <div class="exp"><h3>Measure the step between bases</h3>
       <p>Point at the heavy arc at the top or bottom. Its spacing along the fibre is close to 3.4 Å, the distance from one base pair to the next.</p>
@@ -95,14 +98,17 @@
   </section>
   <section><h2>What is real and what is assumed</h2>
     <ul>
-      <li><strong>Different camera:</strong> Photo 51 was not taken with Bernal's instrument. Franklin and Gosling used a small camera at King's, and I could not confirm its dimensions. The 90 mm distance here is chosen so the whole pattern fits Bernal's 10 cm plate.</li>
+      <li><strong>The micro-camera:</strong> the original survives at King's College London as KDBP 6/4/7. This model is scaled from a ruler in published photographs of it, so expect errors of several millimetres. Its hidden parts are guessed, and the body is cut open so you can see inside.</li>
+      <li><strong>Film distance:</strong> 15 mm, as published by Sponsel and Sutton in 2026. I checked it against a scan of the Photo 49 plate, taken with the same camera, which gives about 14.6 mm if the plate is a same-size copy of the film.</li>
+      <li><strong>Film opening:</strong> 18 mm across, scaled from Franklin's own print of Photo 51. The paper gives roughly 25 mm for the holder that survives, which doesn't fit the print at 15 mm.</li>
+      <li><strong>Bernal's camera:</strong> a comparison, not part of the history. Its 90 mm distance is chosen so the pattern fits his 10 cm plate.</li>
       <li><strong>The molecule:</strong> atom positions come from Arnott's later fibre model of B-DNA: 10 base pairs per turn, 3.38 Å apart. The photograph is therefore calculated from the answer. It shows that this structure makes that pattern, and cannot discover the structure afresh.</li>
       <li><strong>Calculated:</strong> where the pattern falls and how strong each part is, using the helix theory of Cochran, Crick and Vand, real atomic scattering, and the water displaced around each atom. Bases are averaged over a random sequence.</li>
-      <li><strong>Assumed:</strong> 5° of disorder, the atoms' thermal motion, the haze near the centre, the faint water ring, and how dark 62 hours makes the plate.</li>
+      <li><strong>Assumed:</strong> copper X-rays of 1.542 Å, 5° of disorder, the atoms' thermal motion, the haze near the centre, the dark water ring, and how dark 62 hours makes the film. The real camera was filled with hydrogen at 75% humidity to cut the haze, so the micro-camera shows less of it.</li>
       <li><strong>Left out:</strong> scattering between neighbouring molecules, which adds sharper spots level with the beam, and the dry A form of DNA.</li>
-      <li><strong>Liberties:</strong> the fibre is drawn 1 mm thick, when the real ones were thinner. Rays are visible, and 62 hours take seven seconds.</li>
+      <li><strong>Liberties:</strong> the fibre is drawn thicker than life, and it leans inside the micro-camera without the special stand the real tilted pictures needed. Rays are visible, and 62 hours take seven seconds.</li>
     </ul>
-    <p>Sources: <a href="https://www.kcl.ac.uk/the-story-behind-photograph-51">King's College London on the photograph</a>; <a href="https://doi.org/10.1107/S0365110X53001939">Franklin and Gosling, 1953</a>; DNA coordinates from <a href="https://github.com/Amber-MD/AmberClassic/blob/main/src/nabc/fd_helix.c">Amber's fibre-helix program</a>, copyright 2018 David A. Case, probably taken from Arnott, Campbell Smith and Chandrasekaran in the 1976 <cite>Handbook of Biochemistry and Molecular Biology</cite>. The instrument comes from <a href="https://kyledent.github.io/bernal-xray-camera/">Bernal's X-ray camera</a>.</p>
+    <p>Sources: <a href="https://www.kcl.ac.uk/the-story-behind-photograph-51">King's College London on the photograph</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13680526">Sponsel and Sutton, 2026</a>, on Photographs 49 and 51 and the camera; <a href="https://wellcomecollection.org/works/qzrpnjsy">the Photo 49 plate</a> at Wellcome Collection; <a href="https://doi.org/10.1107/S0365110X53001939">Franklin and Gosling, 1953</a>; DNA coordinates from <a href="https://github.com/Amber-MD/AmberClassic/blob/main/src/nabc/fd_helix.c">Amber's fibre-helix program</a>, copyright 2018 David A. Case, probably taken from Arnott, Campbell Smith and Chandrasekaran in the 1976 <cite>Handbook of Biochemistry and Molecular Biology</cite>. Bernal's camera comes from <a href="https://kyledent.github.io/bernal-xray-camera/">Bernal's X-ray camera</a>.</p>
   </section>
 </div>
 </div>
@@ -111,6 +117,7 @@
 <script src="physics.js"></script>
 <script src="dna.js"></script>
 <script src="instrument.js"></script>
+<script src="microcam.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

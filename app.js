@@ -1,17 +1,28 @@
 (function () {
   const N = DNA, $ = id => document.getElementById(id), LAMBDA = Physics.TARGETS.Cu;
   // Everything the user can change
-  const S = { model: 'full', tilt: 0, lean: 5, dist: 90, hours: 62, fit: false, pitch: 28, radius: 13 };
+  const S = { cam: 'philips', model: 'full', tilt: 0, lean: 5, dist: 90, hours: 62, fit: false, pitch: 28, radius: 13 };
   const film = $('film'), ov = $('overlay'), g = film.getContext('2d'), o = ov.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const HALF = 50, PPM = 9, W = 2 * HALF * PPM, STOP = 2.3;          // plate half-size in mm, pixels per mm, beam-stop radius in mm
+  const W = 900, cam = () => N.CAMERAS[S.cam], philips = () => S.cam === 'philips';      // W = photograph's width in pixels
+  const dist = () => philips() ? cam().d : S.dist;                  // only Bernal's plate can be moved
+  let HALF = 50, PPM = 9;                                           // half-width drawn in mm, pixels per mm; set by compute()
   film.width = film.height = ov.width = ov.height = W;
-  let three = null;
-  try { three = buildInstrument($('view')); } catch (e) { console.error(e); }
+  // Each camera has its own 3D view, built when first needed
+  const rigs = {}; let three = null;
+  function chooseRig() {
+    const id = { philips: 'viewMicro', bernal: 'view' }; for (const k in id) $(id[k]).hidden = k !== S.cam;
+    if (!(S.cam in rigs)) {
+      let r = null; try { r = philips() ? buildMicroCamera($(id.philips)) : buildInstrument($(id.bernal)); } catch (e) { console.error(e); }
+      if (r) { r.setCamera({ type: 'flat', d: dist() }); r.setFilm(film); r.setCrystal('fibre', [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0xf6f1e2); r.setRunning(false); }
+      rigs[S.cam] = r;
+    }
+    three = rigs[S.cam];
+  }
   const num = (x, n) => x.toFixed(n).replace('-', '−');
   const xy = (u, v) => [(u + HALF) * PPM, (HALF - v) * PPM];
 
-  // ---- the plate. pattern = dose per hour at each pixel; full = 62 h at 90 mm blackens the strongest reflection
+  // ---- the plate. pattern = dose per hour at each pixel; full = 62 h at the camera's usual distance blackens the strongest reflection
   const plate = { kind: 'preview', hours: S.hours, t: 1 };
   const pattern = new Float32Array(W * W), fog = new Float32Array(W * W), grain = new Float32Array(W * W), pixels = g.createImageData(W, W);
   for (let i = 0; i < W * W; i++) grain[i] = Math.random() + Math.random() - 1;
@@ -24,13 +35,16 @@
     }
     const L = layerCache[S.model] || (layerCache[S.model] = N.layers(S.model)), key = S.model + S.lean;
     if (key !== tableKey) { table = N.smear(L, S.lean); tableKey = key; }
-    const near = (90 / S.dist) ** 2;
+    HALF = cam().half; PPM = W / 2 / HALF;
+    const near = (cam().d / dist()) ** 2, level = (cam().d / 90) ** 2 / unit, wide = (90 / dist()) ** 2, air = philips() ? .3 : 1, ring = philips() ? .3 : .09;
     for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i++) {
       const u = (x + .5) / PPM - HALF, v = HALF - (y + .5) / PPM, r2 = u * u + v * v;
-      if (r2 < STOP * STOP) { pattern[i] = 0; fog[i] = -1; continue; }
-      pattern[i] = N.dose(table, LAMBDA, S.dist, S.tilt, u, v) / unit;
-      const s = N.fromFilm(LAMBDA, S.dist, u, v).s;       // stray scatter: air near the beam, and a broad ring from water
-      fog[i] = .07 + near * (.75 * Math.exp(-r2 / 45) + .22 * Math.exp(-r2 / 420) + .09 * Math.exp(-(((s - .31) / .055) ** 2)));
+      // -1 marks film in shadow, -2 the hole punched through the micro-camera's film
+      if (r2 < cam().hole ** 2) { pattern[i] = 0; fog[i] = philips() ? -2 : -1; continue; }
+      if (cam().open && r2 > N.openingEdge(Math.atan2(v, u)) ** 2) { pattern[i] = 0; fog[i] = -1; continue; }
+      pattern[i] = N.dose(table, LAMBDA, dist(), S.tilt, u, v) * level;
+      const s = N.fromFilm(LAMBDA, dist(), u, v).s;       // stray scatter: gas near the beam, and a broad ring from water
+      fog[i] = .07 + near * (air * (.75 * Math.exp(-r2 * wide / 45) + .22 * Math.exp(-r2 * wide / 420)) + ring * Math.exp(-(((s - .31) / .055) ** 2)));
     }
   }
   const LUT = new Uint8ClampedArray(1025 * 3);
@@ -40,6 +54,7 @@
     for (let i = 0; i <= 1024; i++) { const f = Math.exp(-i / 160); for (let c = 0; c < 3; c++) LUT[3 * i + c] = dark[c] + (light[c] - dark[c]) * f; }
     const K = plate.hours / 62 * (hidden ? 0 : red ? Math.pow(plate.t, 1.6) : 1);
     for (let i = 0, j = 0; i < W * W; i++, j += 4) {
+      if (fog[i] === -2) { d[j] = d[j + 1] = d[j + 2] = 248; d[j + 3] = 255; continue; }
       const D = fog[i] < 0 ? 0 : K * (2.3 * pattern[i] + fog[i]);
       const q = 3 * Math.max(0, Math.min(1024, Math.round((D + grain[i] * (.025 + .05 * D) + .02) * 160)));
       d[j] = LUT[q]; d[j + 1] = LUT[q + 1]; d[j + 2] = LUT[q + 2]; d[j + 3] = 255;
@@ -59,13 +74,13 @@
     if (S.fit && visible()) {
       o.font = '600 24px "Cabin Condensed",sans-serif'; o.textBaseline = 'middle'; o.textAlign = 'left';
       for (let l = 1; l <= 10; l++) {
-        const pts = []; for (let R = 0; R < .6; R += .004) { const p = N.toFilm(LAMBDA, S.dist, R, l / S.pitch); if (p && p[0] < HALF * 1.1) pts.push(p); }
+        const pts = []; for (let R = 0; R < .6; R += .004) { const p = N.toFilm(LAMBDA, dist(), R, l / S.pitch); if (p && p[0] < HALF * 1.1) pts.push(p); }
         if (!pts.length || pts[0][1] > HALF) continue;
         o.strokeStyle = 'rgba(20,85,125,.5)'; o.lineWidth = 1.4;
         for (const a of [1, -1]) for (const b of [1, -1]) { o.beginPath(); pts.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](...xy(a * p[0], b * p[1]))); o.stroke(); }
-        const [x, y] = xy(HALF - 4, pts[pts.length - 1][1]); o.lineWidth = 5; o.strokeStyle = 'rgba(235,237,232,.92)'; o.strokeText(l, x, y); o.fillStyle = '#14557d'; o.fillText(l, x, y);
+        const [x, y] = xy(HALF * .92, pts[pts.length - 1][1]); o.lineWidth = 5; o.strokeStyle = 'rgba(235,237,232,.92)'; o.strokeText(l, x, y); o.fillStyle = '#14557d'; o.fillText(l, x, y);
         if (l > 5) continue;
-        const m = N.toFilm(LAMBDA, S.dist, ...N.helixMark(l, S.pitch, S.radius)); if (!m) continue;
+        const m = N.toFilm(LAMBDA, dist(), ...N.helixMark(l, S.pitch, S.radius)); if (!m) continue;
         o.strokeStyle = '#b3361b'; o.lineWidth = 3;
         for (const a of [1, -1]) for (const b of [1, -1]) { const [p, q] = xy(a * m[0], b * m[1]); o.beginPath(); o.ellipse(p, q, 15, 10, 0, 0, 7); o.stroke(); }
       }
@@ -75,8 +90,9 @@
   function clearReading(text) { probe = null; for (const i of ['rU', 'rTt', 'rD', 'rZ']) $(i).textContent = '–'; $('layer').textContent = text; overlay(); }
   function measure(u, v) {
     if (!visible()) return;
-    const q = N.fromFilm(LAMBDA, S.dist, u, v), z = Math.abs(q.Z); probe = { u, v };
-    $('rU').textContent = num(Math.hypot(u, v), 1) + ' mm'; $('rTt').textContent = num(q.twoTheta, 1) + '°';
+    if (cam().open && Math.hypot(u, v) > cam().open) return;
+    const q = N.fromFilm(LAMBDA, dist(), u, v), z = Math.abs(q.Z); probe = { u, v };
+    $('rU').textContent = num(Math.hypot(u, v), philips() ? 2 : 1) + ' mm'; $('rTt').textContent = num(q.twoTheta, 1) + '°';
     $('rD').textContent = q.s > .01 ? num(1 / q.s, 2) + ' Å' : '–'; $('rZ').textContent = z > .008 ? num(1 / z, 2) + ' Å' : '–';
     $('layer').textContent = S.tilt ? 'The fibre is leaning, so heights on the plate no longer give the repeat directly.'
       : z > .008 ? `If this is layer 1, 2, 3 or 5, the helix repeats every ${[1, 2, 3, 5].map(n => num(n / z, 1)).join(', ')} Å.` : 'This is level with the beam. Pick a spot higher up to measure along the molecule.';
@@ -90,8 +106,8 @@
     const list = []; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (let k = 0; k < 40000 && list.length < 48; k++) {
       const x = rnd() * W | 0, y = rnd() * W | 0, I = pattern[y * W + x]; if (rnd() > Math.min(1, I)) continue;
-      const u = (x + .5) / PPM - HALF, v = HALF - (y + .5) / PPM, h = Math.hypot(S.dist, u, v);
-      list.push({ s: [S.dist / h, v / h, u / h], len: h, k: I, a: .16 + .22 * Math.min(1, I) });
+      const u = (x + .5) / PPM - HALF, v = HALF - (y + .5) / PPM, h = Math.hypot(dist(), u, v);
+      list.push({ s: [dist() / h, v / h, u / h], len: h, k: I, a: .16 + .22 * Math.min(1, I) });
     }
     if (three) three.setRays(list);
   }
@@ -126,23 +142,24 @@
   // ---- controls
   const NAMES = { full: 'DNA, B form', single: 'One strand of DNA', backbone: 'DNA without its bases' };
   function sync() {
-    for (const k of ['model', 'tilt', 'lean', 'dist', 'hours', 'pitch', 'radius']) $(k).value = S[k];
+    for (const k of ['cam', 'model', 'tilt', 'lean', 'dist', 'hours', 'pitch', 'radius']) $(k).value = S[k];
+    $('distRow').hidden = philips(); $('bodyBtn').hidden = !philips(); $('camHint').textContent = philips() ? 'The film sits 15 mm from the fibre, behind an 18 mm opening. The beam leaves through a hole punched in the film.' : 'A closer plate darkens faster but crowds the pattern. A metal stop catches the beam.';
     $('tiltOut').textContent = num(S.tilt, 1) + '°'; $('leanOut').textContent = S.lean + '°'; $('distOut').textContent = S.dist + ' mm'; $('hoursOut').textContent = S.hours + ' h';
     $('pitchOut').textContent = num(S.pitch, 1) + ' Å'; $('radiusOut').textContent = num(S.radius, 1) + ' Å';
     $('fitBtn').setAttribute('aria-pressed', S.fit); $('fitBtn').textContent = S.fit ? 'Hide the helix marks' : 'Show the helix marks'; $('filmTitle').textContent = NAMES[S.model];
   }
   let queued = false;
   function update() {
-    if (run) { run = null; if (three) three.setRunning(false); }
+    if (run) { run = null; for (const k in rigs) if (rigs[k]) rigs[k].setRunning(false); }
     sync(); if (queued) return; queued = true; requestAnimationFrame(refresh);
   }
   function refresh() {
-    if (!queued) return; queued = false; compute();
+    if (!queued) return; queued = false; chooseRig(); compute();
     Object.assign(plate, { kind: 'preview', hours: S.hours, t: 1 }); show(); plateUI(); clearReading('Point at the photograph to measure it.');
     $('status').textContent = `Calculated preview of a ${S.hours}-hour exposure. Expose a plate to make your own.`;
-    if (three) { three.setCamera({ type: 'flat', d: S.dist }); three.setPose(0, 0, S.tilt, 0); } rays();
+    if (three) { three.setCamera({ type: 'flat', d: dist() }); three.setPose(0, 0, S.tilt, 0); } rays();
   }
-  for (const k of ['model', 'tilt', 'lean', 'dist', 'hours']) $(k).addEventListener(k === 'model' ? 'change' : 'input', e => { S[k] = k === 'model' ? e.target.value : +e.target.value; say(''); update(); });
+  for (const k of ['cam', 'model', 'tilt', 'lean', 'dist', 'hours']) $(k).addEventListener(k === 'model' || k === 'cam' ? 'change' : 'input', e => { S[k] = k === 'model' || k === 'cam' ? e.target.value : +e.target.value; say(''); update(); });
   const say = (t, good) => { $('verdict').textContent = t; $('verdict').classList.toggle('good', !!good); };
   for (const k of ['pitch', 'radius']) $(k).addEventListener('input', e => { S[k] = +e.target.value; S.fit = true; say(''); sync(); overlay(); });
   $('fitBtn').onclick = () => { S.fit = !S.fit; sync(); overlay(); };
@@ -157,18 +174,20 @@
     if (plate.kind !== 'latent') return; if (calm) { developed(); return; }
     Object.assign(plate, { kind: 'developing', t: 0, last: performance.now() }); plateUI(); $('status').textContent = 'In the developer, under a red safelight.';
   };
+  let cut = true;
+  $('bodyBtn').onclick = () => { if (!rigs.philips) return; cut = !cut; rigs.philips.setOpen(cut); $('bodyBtn').textContent = cut ? 'Close the body' : 'Cut the body open'; };
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => three && three.view(b.dataset.view));
   document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => three && three.zoom(+b.dataset.zoom));
   document.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => {
     const x = b.dataset.exp; say(''); Object.assign(S, { model: 'full', tilt: 0, lean: 5, dist: 90, hours: 62, fit: false });
+    if (x === 'take') S.cam = 'philips';
     if (x === 'fit') Object.assign(S, { fit: true, pitch: 28, radius: 13 }); if (x === 'strand') S.model = 'single'; if (x === 'tilt') S.tilt = 13;
-    update(); if (x === 'take') startRun(); if (x === 'tilt' && three) three.view('crystal');
+    update(); if (x === 'take') startRun(); if (x === 'tilt') { refresh(); if (three) three.view('crystal'); }
     scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   });
 
   function start(d) {
-    if (d && d.S && NAMES[d.S.model]) Object.assign(S, d.S);
-    if (three) { three.setCamera({ type: 'flat', d: S.dist }); three.setFilm(film); three.setCrystal('fibre', [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0xf6f1e2); three.setRunning(false); }
+    if (d && d.S && NAMES[d.S.model]) Object.assign(S, d.S); if (!N.CAMERAS[S.cam]) S.cam = 'philips';
     update(); requestAnimationFrame(tick);
   }
   const hot = window.claude && window.claude.hot;
